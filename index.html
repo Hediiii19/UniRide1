@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil · UniRide</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Adapte les classes de cet en-tête à celles de includes/header.php -->
+<header class="site-header">
+  <a class="brand" href="index.html">UniRide</a>
+  <nav id="nav">
+    <a href="index.html">Accueil</a>
+    <a href="search.php">Rechercher</a>
+    <a href="publish.php">Publier</a>
+    <span id="nav-auth"><a href="login.php">Connexion</a> <a href="register.php">Inscription</a></span>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">LE COVOITURAGE UNIVERSITAIRE</span>
+    <h1>La route vers<br><span>l'université,</span><br>à plusieurs.</h1>
+    <p>Trouve un trajet, partage les frais et voyage avec d'autres étudiants en toute simplicité.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="search.php">Trouver un trajet</a>
+      <a class="btn btn-light" id="publish-link" href="register.php">Proposer un trajet</a>
+    </div>
+    <div class="hero-note"><span class="online-dot"></span> Une communauté étudiante, des trajets mieux organisés.</div>
+  </div>
+  <div class="hero-visual">
+    <div class="visual-card card-route"><span class="route-icon">↗</span><div><small>TRAJET DU JOUR</small><strong>Monastir → Faculté</strong><small>Places disponibles · Réservation simple</small></div></div>
+    <div class="road-art"><div class="road-line"></div><div class="car">🚙</div><span class="pin pin-a">●</span><span class="pin pin-b">●</span></div>
+    <div class="floating-stat"><strong>UniRide</strong><span>Partage la route, pas les soucis.</span></div>
+  </div>
+</section>
+
+<section class="search-panel">
+  <div><span class="eyebrow">COMMENCE TON VOYAGE</span><h2>Où veux-tu aller ?</h2></div>
+  <form class="search-form" action="search.php" method="get">
+    <label>Départ<input name="depart" placeholder="Ville de départ"></label>
+    <label>Destination<input name="arrivee" placeholder="Destination"></label>
+    <label>Date<input type="date" name="date" id="date-input"></label>
+    <button class="btn btn-primary" type="submit">Rechercher</button>
+  </form>
+</section>
+
+<section class="section">
+  <div class="section-heading"><div><span class="eyebrow">DÉCOUVRIR</span><h2>Les prochains trajets</h2></div><a class="text-link" href="search.php">Voir tous les trajets →</a></div>
+  <div class="trip-grid" id="trip-grid"><div class="empty-state">Chargement…</div></div>
+</section>
+
+<section class="steps section">
+  <div class="section-heading"><div><span class="eyebrow">SIMPLE ET RAPIDE</span><h2>Comment ça marche ?</h2></div></div>
+  <div class="step-grid">
+    <article><b>01</b><h3>Inscris-toi</h3><p>Crée ton compte étudiant pour rejoindre la communauté UniRide.</p></article>
+    <article><b>02</b><h3>Trouve ou publie</h3><p>Recherche un trajet ou partage les places libres de ta voiture.</p></article>
+    <article><b>03</b><h3>Voyage ensemble</h3><p>Envoie une demande, confirme ton trajet et partage la route.</p></article>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer"><p>© UniRide · Le covoiturage universitaire</p></footer>
+
+<script>
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function fmtDate(s) { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; }
+
+document.getElementById('date-input').min = new Date().toISOString().slice(0, 10);
+
+fetch('api_index.php', { credentials: 'same-origin' })
+  .then(r => r.json())
+  .then(data => {
+    // Navigation selon la session
+    if (data.user) {
+      document.getElementById('publish-link').href = 'publish.php';
+      const auth = document.getElementById('nav-auth');
+      auth.innerHTML = '';
+      const links = [['reservations.php', 'Réservations'], ['profile.php', data.user.prenom]];
+      if (data.user.role === 'admin' || data.user.role === 'administrateur') links.push(['admin.php', 'Admin']);
+      links.push(['logout.php', 'Déconnexion']);
+      links.forEach(([href, label]) => { const a = el('a', '', label); a.href = href; auth.append(a, ' '); });
+    }
+
+    // Prochains trajets
+    const grid = document.getElementById('trip-grid');
+    grid.innerHTML = '';
+    if (!data.trips.length) {
+      grid.append(el('div', 'empty-state', 'Aucun trajet publié pour le moment. Reviens bientôt ou propose le premier trajet !'));
+      return;
+    }
+    data.trips.forEach(t => {
+      const card = el('article', 'trip-card');
+      const top = el('div', 'trip-top');
+      top.append(el('span', 'tag', 'Ouvert'), el('strong', '', parseFloat(t.prix).toFixed(2) + ' DT'));
+      const route = el('div', 'trip-route');
+      [t.ville_depart, t.ville_arrivee].forEach(v => {
+        const d = document.createElement('div');
+        d.append(document.createElement('i'), el('strong', '', v));
+        route.append(d);
+      });
+      const meta = el('div', 'trip-meta');
+      meta.append(el('span', '', '📅 ' + fmtDate(t.date_trajet)), el('span', '', '🕒 ' + t.heure_depart.slice(0, 5)));
+      const bottom = el('div', 'trip-bottom');
+      const more = el('a', 'text-link', 'Détails →'); more.href = 'search.php';
+      bottom.append(el('span', '', 'Conducteur : ' + t.prenom + ' ' + t.nom), more);
+      card.append(top, route, meta, bottom);
+      grid.append(card);
+    });
+  })
+  .catch(() => {
+    document.getElementById('trip-grid').innerHTML = '';
+    document.getElementById('trip-grid').append(el('div', 'empty-state', 'Impossible de charger les trajets pour le moment.'));
+  });
+</script>
+</body>
+</html>
